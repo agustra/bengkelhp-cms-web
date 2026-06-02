@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+const LOCAL_API_FALLBACKS = ["http://127.0.0.1:8000", "http://localhost:8000"];
+
 function buildUrl(origin, path, search = "") {
   const normalizedOrigin = String(origin || "").replace(/\/$/, "");
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -10,6 +12,65 @@ function buildUrl(origin, path, search = "") {
 function buildTargetUrl(origin, path, search = "") {
   const normalizedPath = path ? `/api/admin/${path}` : "/api/admin";
   return buildUrl(origin, normalizedPath, search);
+}
+
+function unique(values = []) {
+  return Array.from(
+    new Set(values.filter(Boolean).map((item) => String(item).trim())),
+  );
+}
+
+function getApiOrigins() {
+  return unique([
+    process.env.API_ORIGIN,
+    process.env.NEXT_PUBLIC_API_ORIGIN,
+    ...(process.env.NODE_ENV === "development" ? LOCAL_API_FALLBACKS : []),
+  ]);
+}
+
+async function fetchJsonWithFallback(origins, path, options) {
+  let lastResponse = null;
+
+  for (const origin of origins) {
+    try {
+      const response = await fetch(buildUrl(origin, path), options);
+
+      if (response.status === 404) {
+        lastResponse = response;
+        continue;
+      }
+
+      return response;
+    } catch {
+      continue;
+    }
+  }
+
+  return lastResponse;
+}
+
+async function fetchTextWithFallback(origins, path, search, options) {
+  let lastResponse = null;
+
+  for (const origin of origins) {
+    try {
+      const response = await fetch(
+        buildTargetUrl(origin, path, search),
+        options,
+      );
+
+      if (response.status === 404) {
+        lastResponse = response;
+        continue;
+      }
+
+      return response;
+    } catch {
+      continue;
+    }
+  }
+
+  return lastResponse;
 }
 
 function readMessage(payload) {
@@ -37,10 +98,9 @@ function extractUser(payload, email = "") {
 }
 
 async function forward(request, { params }) {
-  const apiOrigin =
-    process.env.API_ORIGIN || process.env.NEXT_PUBLIC_API_ORIGIN || "";
+  const apiOrigins = getApiOrigins();
 
-  if (!apiOrigin) {
+  if (apiOrigins.length === 0) {
     return NextResponse.json(
       { message: "API_ORIGIN belum dikonfigurasi." },
       { status: 500 },
@@ -72,7 +132,7 @@ async function forward(request, { params }) {
       );
     }
 
-    const response = await fetch(buildUrl(apiOrigin, "/api/login"), {
+    const response = await fetchJsonWithFallback(apiOrigins, "/api/login", {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -81,6 +141,16 @@ async function forward(request, { params }) {
       cache: "no-store",
       body: JSON.stringify({ email, password }),
     });
+
+    if (!response) {
+      return NextResponse.json(
+        {
+          message:
+            "Tidak dapat terhubung ke Laravel API. Pastikan backend aktif.",
+        },
+        { status: 503 },
+      );
+    }
 
     const payload = await response.json().catch(() => null);
 
@@ -117,7 +187,7 @@ async function forward(request, { params }) {
 
   if (path === "logout" && request.method === "POST") {
     if (token) {
-      await fetch(buildUrl(apiOrigin, "/api/logout"), {
+      await fetchJsonWithFallback(apiOrigins, "/api/logout", {
         method: "POST",
         headers: {
           Accept: "application/json",
@@ -146,8 +216,15 @@ async function forward(request, { params }) {
     );
   }
 
-  const response = await fetch(
-    buildTargetUrl(apiOrigin, path, request.nextUrl.search),
+  const requestBody =
+    request.method === "GET" || request.method === "HEAD"
+      ? undefined
+      : await request.text();
+
+  const response = await fetchTextWithFallback(
+    apiOrigins,
+    path,
+    request.nextUrl.search,
     {
       method: request.method,
       headers: {
@@ -158,13 +235,20 @@ async function forward(request, { params }) {
           ? { "Content-Type": request.headers.get("content-type") }
           : {}),
       },
-      body:
-        request.method === "GET" || request.method === "HEAD"
-          ? undefined
-          : await request.text(),
+      body: requestBody,
       cache: "no-store",
     },
   );
+
+  if (!response) {
+    return NextResponse.json(
+      {
+        message:
+          "Tidak dapat terhubung ke Laravel API. Pastikan backend aktif.",
+      },
+      { status: 503 },
+    );
+  }
 
   const rawText = await response.text();
   const contentType =

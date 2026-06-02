@@ -201,6 +201,28 @@ function MenuIcon({ name }) {
           <path d="M22 8v8" />
         </svg>
       );
+    case "deleteRow":
+      return (
+        <svg {...props}>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M4 10h16" />
+          <path d="M4 15h16" />
+          <path d="M10 5v14" />
+          <path d="M15 5v14" />
+          <path d="M7 21h10" />
+        </svg>
+      );
+    case "deleteColumn":
+      return (
+        <svg {...props}>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M4 10h16" />
+          <path d="M4 15h16" />
+          <path d="M10 5v14" />
+          <path d="M15 5v14" />
+          <path d="M22 7v10" />
+        </svg>
+      );
     case "headerRow":
       return (
         <svg {...props}>
@@ -221,6 +243,32 @@ function MenuIcon({ name }) {
           <path d="M10 5v14" />
           <path d="M15 5v14" />
           <path d="M4 5v14" strokeWidth="3" />
+        </svg>
+      );
+    case "headerCell":
+      return (
+        <svg {...props}>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M4 10h16" />
+          <path d="M10 5v14" />
+          <rect x="4" y="5" width="6" height="5" rx="1" strokeWidth="2.4" />
+        </svg>
+      );
+    case "mergeCells":
+      return (
+        <svg {...props}>
+          <rect x="4" y="6" width="7" height="12" rx="1.5" />
+          <rect x="13" y="6" width="7" height="12" rx="1.5" />
+          <path d="m10 12 4 0" />
+          <path d="m12 10 2 2-2 2" />
+        </svg>
+      );
+    case "splitCell":
+      return (
+        <svg {...props}>
+          <rect x="4" y="6" width="16" height="12" rx="1.5" />
+          <path d="M12 6v12" />
+          <path d="m10 12 4 0" />
         </svg>
       );
     case "image":
@@ -453,25 +501,82 @@ function ContextMenu({ editor, node, pos, anchor, onClose }) {
     return node?.type?.name ?? "node";
   }
 
+  function getTargetNodeRange() {
+    if (!editor || pos == null) return null;
+
+    const { state } = editor.view;
+    if (!Number.isInteger(pos) || pos < 0 || pos > state.doc.content.size) {
+      return null;
+    }
+
+    const resolvedPos = state.doc.resolve(pos);
+
+    if (node) {
+      for (let depth = resolvedPos.depth; depth > 0; depth -= 1) {
+        const ancestorNode = resolvedPos.node(depth);
+
+        if (!ancestorNode?.eq(node)) continue;
+
+        return {
+          from: resolvedPos.before(depth),
+          to: resolvedPos.after(depth),
+          node: ancestorNode,
+        };
+      }
+    }
+
+    const candidates = [
+      {
+        start: pos,
+        node: state.doc.nodeAt(pos),
+      },
+      {
+        start: pos,
+        node: resolvedPos.nodeAfter,
+      },
+      resolvedPos.nodeBefore
+        ? {
+            start: pos - resolvedPos.nodeBefore.nodeSize,
+            node: resolvedPos.nodeBefore,
+          }
+        : null,
+    ].filter(Boolean);
+
+    const matchingCandidate = candidates.find((candidate) => {
+      if (!candidate?.node || candidate.start < 0) return false;
+      if (!node) return true;
+      return candidate.node.eq(node);
+    });
+
+    const target =
+      matchingCandidate ?? candidates.find((candidate) => candidate?.node);
+    if (!target?.node || target.start < 0) return null;
+
+    return {
+      from: target.start,
+      to: target.start + target.node.nodeSize,
+      node: target.node,
+    };
+  }
+
   function duplicate() {
     if (!editor || pos == null) return;
     const { state, dispatch } = editor.view;
-    const resolvedPos = state.doc.resolve(pos);
-    const nodeAtPos = resolvedPos.nodeAfter;
-    if (!nodeAtPos) return;
-    const insertPos = pos + nodeAtPos.nodeSize;
-    const tr = state.tr.insert(insertPos, nodeAtPos.copy(nodeAtPos.content));
+    const target = getTargetNodeRange();
+    if (!target) return;
+    const insertPos = target.to;
+    const tr = state.tr.insert(
+      insertPos,
+      target.node.copy(target.node.content),
+    );
     dispatch(tr);
     onClose();
   }
 
   function copyToClipboard() {
-    if (!editor || pos == null) return;
-    const { state } = editor.view;
-    const resolvedPos = state.doc.resolve(pos);
-    const nodeAtPos = resolvedPos.nodeAfter;
-    if (!nodeAtPos) return;
-    const text = nodeAtPos.textContent;
+    const target = getTargetNodeRange();
+    if (!target) return;
+    const text = target.node.textContent;
     navigator.clipboard.writeText(text).catch(() => {});
     onClose();
   }
@@ -479,10 +584,9 @@ function ContextMenu({ editor, node, pos, anchor, onClose }) {
   function deleteNode() {
     if (!editor || pos == null) return;
     const { state, dispatch } = editor.view;
-    const resolvedPos = state.doc.resolve(pos);
-    const nodeAtPos = resolvedPos.nodeAfter;
-    if (!nodeAtPos) return;
-    const tr = state.tr.delete(pos, pos + nodeAtPos.nodeSize);
+    const target = getTargetNodeRange();
+    if (!target) return;
+    const tr = state.tr.delete(target.from, target.to);
     dispatch(tr);
     onClose();
   }
@@ -564,6 +668,20 @@ function ContextMenu({ editor, node, pos, anchor, onClose }) {
               disabled: !canRunTableCommand("addColumnAfter"),
             },
             {
+              label: "Delete row",
+              hint: "Hapus baris aktif",
+              icon: "deleteRow",
+              run: () => runTableCommand("deleteRow"),
+              disabled: !canRunTableCommand("deleteRow"),
+            },
+            {
+              label: "Delete column",
+              hint: "Hapus kolom aktif",
+              icon: "deleteColumn",
+              run: () => runTableCommand("deleteColumn"),
+              disabled: !canRunTableCommand("deleteColumn"),
+            },
+            {
               label: "Toggle header row",
               hint: "Aktif/nonaktif header baris",
               icon: "headerRow",
@@ -576,6 +694,27 @@ function ContextMenu({ editor, node, pos, anchor, onClose }) {
               icon: "headerColumn",
               run: () => runTableCommand("toggleHeaderColumn"),
               disabled: !canRunTableCommand("toggleHeaderColumn"),
+            },
+            {
+              label: "Toggle header cell",
+              hint: "Aktif/nonaktif header sel",
+              icon: "headerCell",
+              run: () => runTableCommand("toggleHeaderCell"),
+              disabled: !canRunTableCommand("toggleHeaderCell"),
+            },
+            {
+              label: "Merge cells",
+              hint: "Gabungkan cell yang dipilih",
+              icon: "mergeCells",
+              run: () => runTableCommand("mergeCells"),
+              disabled: !canRunTableCommand("mergeCells"),
+            },
+            {
+              label: "Split cell",
+              hint: "Pisahkan cell gabungan",
+              icon: "splitCell",
+              run: () => runTableCommand("splitCell"),
+              disabled: !canRunTableCommand("splitCell"),
             },
           ],
         }

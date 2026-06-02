@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
+import { Node, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
@@ -23,7 +24,119 @@ import {
 } from "@/lib/editorCommands";
 import NodeDragHandle from "@/components/NodeDragHandle";
 
-function SlashCommandMenu({ anchor, items, activeIndex }) {
+const SLASH_MENU_WIDTH = 320;
+const SLASH_MENU_MAX_HEIGHT = 360;
+const SLASH_MENU_GUTTER = 16;
+
+const CALLOUT_PRESETS = {
+  note: {
+    icon: "i",
+    label: "Note",
+    text: "Catatan: Tambahkan informasi penting, tips singkat, atau perhatian khusus di sini.",
+  },
+  warning: {
+    icon: "!",
+    label: "Warning",
+    text: "Perhatian: Pastikan langkah ini dicek kembali sebelum konten dipublikasikan.",
+  },
+  success: {
+    icon: "✓",
+    label: "Success",
+    text: "Berhasil: Gunakan blok ini untuk menonjolkan hasil, manfaat, atau kabar baik.",
+  },
+};
+
+const CTA_PRESETS = {
+  primary: {
+    icon: "→",
+    label: "Primary",
+    title: "Butuh bantuan cepat?",
+    text: "Hubungi kami sekarang juga untuk konsultasi, estimasi, atau penjadwalan servis.",
+  },
+  promo: {
+    icon: "%",
+    label: "Promo",
+    title: "Ada promo servis minggu ini",
+    text: "Sorot penawaran terbatas, paket bundling, atau benefit khusus yang sedang aktif.",
+  },
+  subtle: {
+    icon: "i",
+    label: "Subtle",
+    title: "Ingin tahu opsi terbaiknya?",
+    text: "Gunakan CTA ini untuk ajakan yang lebih halus, misalnya membaca detail layanan atau menghubungi tim.",
+  },
+};
+
+const Callout = Node.create({
+  name: "callout",
+  group: "block",
+  content: "block+",
+  defining: true,
+
+  addAttributes() {
+    return {
+      tone: {
+        default: "note",
+        parseHTML: (element) => element.getAttribute("data-tone") || "note",
+        renderHTML: (attributes) => ({
+          "data-tone": attributes.tone || "note",
+        }),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div[data-callout="true"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, {
+        "data-callout": "true",
+        class: "editor-callout",
+      }),
+      0,
+    ];
+  },
+});
+
+const CtaBlock = Node.create({
+  name: "ctaBlock",
+  group: "block",
+  content: "block+",
+  defining: true,
+
+  addAttributes() {
+    return {
+      variant: {
+        default: "primary",
+        parseHTML: (element) =>
+          element.getAttribute("data-variant") || "primary",
+        renderHTML: (attributes) => ({
+          "data-variant": attributes.variant || "primary",
+        }),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div[data-cta="true"]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "div",
+      mergeAttributes(HTMLAttributes, {
+        "data-cta": "true",
+        class: "editor-cta-block",
+      }),
+      0,
+    ];
+  },
+});
+
+function SlashCommandMenu({ anchor, items, activeIndex, onSelect, onHover }) {
   if (!anchor || !items.length) return null;
 
   return (
@@ -42,6 +155,11 @@ function SlashCommandMenu({ anchor, items, activeIndex }) {
             key={`${item.section}-${item.label}`}
             type="button"
             className={`slash-command-item${index === activeIndex ? " is-active" : ""}`}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              onSelect?.(item);
+            }}
+            onMouseEnter={() => onHover?.(index)}
           >
             <span className="slash-command-item-section">{item.section}</span>
             <span className="slash-command-item-copy">
@@ -78,6 +196,20 @@ function prettifyHtml(html = "") {
     .trim();
 }
 
+function getSlashMenuAnchor(coords) {
+  const fitsBelow =
+    coords.bottom + 10 + SLASH_MENU_MAX_HEIGHT <= window.innerHeight - SLASH_MENU_GUTTER;
+  const x = Math.min(
+    Math.max(coords.left, SLASH_MENU_GUTTER),
+    window.innerWidth - SLASH_MENU_WIDTH - SLASH_MENU_GUTTER,
+  );
+  const y = fitsBelow
+    ? coords.bottom + 10
+    : Math.max(coords.top - SLASH_MENU_MAX_HEIGHT - 10, SLASH_MENU_GUTTER);
+
+  return { x, y };
+}
+
 export default function RichContentEditor({
   label = "Konten HTML",
   value = "",
@@ -88,6 +220,11 @@ export default function RichContentEditor({
   const [slashMenu, setSlashMenu] = useState(null);
   const [slashIndex, setSlashIndex] = useState(0);
   const slashStateRef = useRef({ range: null, query: "" });
+  const slashMenuRef = useRef(null);
+  const slashItemsRef = useRef([]);
+  const slashIndexRef = useRef(0);
+  const closeSlashMenuRef = useRef(() => {});
+  const runSlashItemRef = useRef(() => {});
   const safeValue = value ?? "";
   const words = countWords(safeValue);
   const readingTime = estimateReadingTime(safeValue);
@@ -116,6 +253,8 @@ export default function RichContentEditor({
         placeholder:
           "Mulai menulis seperti di Notion. Gunakan heading, list, quote, checklist, atau gambar sesuai kebutuhan.",
       }),
+      Callout,
+      CtaBlock,
       TextAlign.configure({
         types: ["heading", "paragraph"],
       }),
@@ -132,7 +271,7 @@ export default function RichContentEditor({
     editorProps: {
       attributes: {
         class:
-          "notion-like-editor min-h-[420px] px-8 py-6 text-[15px] leading-7 text-gray-800 outline-none",
+          "notion-like-editor min-h-[420px] px-4 py-5 text-[15px] leading-7 text-gray-800 outline-none md:px-8 md:py-6",
       },
     },
     onUpdate: ({ editor: instance }) => {
@@ -178,28 +317,74 @@ export default function RichContentEditor({
     editor.chain().focus().setImage({ src: url, alt: "gambar konten" }).run();
   }
 
-  function insertCta() {
+  function insertCta(variant = "primary") {
     if (!editor) return;
+
+    const preset = CTA_PRESETS[variant] ?? CTA_PRESETS.primary;
 
     editor
       .chain()
       .focus()
-      .insertContent(
-        "<blockquote><p><strong>Butuh bantuan cepat?</strong> Hubungi kami sekarang juga untuk konsultasi dan estimasi.</p></blockquote>",
-      )
+      .insertContent({
+        type: "ctaBlock",
+        attrs: { variant },
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 3 },
+            content: [
+              {
+                type: "text",
+                text: preset.title,
+              },
+            ],
+          },
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: preset.text,
+              },
+            ],
+          },
+        ],
+      })
       .run();
   }
 
-  function insertCallout() {
+  function setCtaVariant(variant) {
+    editor?.chain().focus().updateAttributes("ctaBlock", { variant }).run();
+  }
+
+  function insertCallout(tone = "note") {
     if (!editor) return;
+
+    const preset = CALLOUT_PRESETS[tone] ?? CALLOUT_PRESETS.note;
 
     editor
       .chain()
       .focus()
-      .insertContent(
-        "<blockquote><p><strong>Catatan:</strong> Tambahkan informasi penting, tips singkat, atau perhatian khusus di sini.</p></blockquote>",
-      )
+      .insertContent({
+        type: "callout",
+        attrs: { tone },
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: preset.text,
+              },
+            ],
+          },
+        ],
+      })
       .run();
+  }
+
+  function setCalloutTone(tone) {
+    editor?.chain().focus().updateAttributes("callout", { tone }).run();
   }
 
   function setParagraph() {
@@ -242,18 +427,32 @@ export default function RichContentEditor({
       .run();
   }
 
+  function runTableCommand(method) {
+    const chain = editor?.chain?.().focus?.();
+    if (!chain || typeof chain[method] !== "function") return;
+    chain[method]().run();
+  }
+
+  function canRunTableCommand(method) {
+    const chain = editor?.can?.().chain?.().focus?.();
+    if (!chain || typeof chain[method] !== "function") return false;
+    return chain[method]().run();
+  }
+
   const commandSections = buildEditorCommandSections({
     paragraph: setParagraph,
     heading2: () => setHeading(2),
     heading3: () => setHeading(3),
     blockquote: toggleBlockquote,
-    callout: insertCallout,
+    calloutNote: () => insertCallout("note"),
+    calloutWarning: () => insertCallout("warning"),
+    calloutSuccess: () => insertCallout("success"),
     bulletList: toggleBulletList,
     orderedList: toggleOrderedList,
     taskList: toggleTaskList,
     codeBlock: toggleCodeBlock,
     separator: insertSeparator,
-    cta: insertCta,
+    cta: () => insertCta("primary"),
     table: insertTable,
     image: setImage,
   });
@@ -282,6 +481,20 @@ export default function RichContentEditor({
     },
     [closeSlashMenu, editor],
   );
+
+  useEffect(() => {
+    slashMenuRef.current = slashMenu;
+    slashItemsRef.current = filteredSlashItems;
+    slashIndexRef.current = slashIndex;
+    closeSlashMenuRef.current = closeSlashMenu;
+    runSlashItemRef.current = runSlashItem;
+  }, [
+    closeSlashMenu,
+    filteredSlashItems,
+    runSlashItem,
+    slashIndex,
+    slashMenu,
+  ]);
 
   const updateSlashMenu = useCallback(
     (currentEditor) => {
@@ -320,17 +533,24 @@ export default function RichContentEditor({
       const query = match[1] ?? "";
       const start = selection.from - query.length - 1;
       const coords = view.coordsAtPos(selection.from);
-      const anchor = {
-        x: Math.min(coords.left, window.innerWidth - 320),
-        y: Math.min(coords.bottom + 10, window.innerHeight - 260),
-      };
+      const anchor = getSlashMenuAnchor(coords);
 
       slashStateRef.current = {
         range: { from: start, to: selection.from },
         query,
       };
 
-      setSlashMenu({ query, anchor });
+      setSlashMenu((current) => {
+        if (
+          current?.query === query &&
+          current?.anchor?.x === anchor.x &&
+          current?.anchor?.y === anchor.y
+        ) {
+          return current;
+        }
+
+        return { query, anchor };
+      });
       setSlashIndex(0);
     },
     [closeSlashMenu, mode],
@@ -344,12 +564,14 @@ export default function RichContentEditor({
     }
 
     function handleKeyDown(view, event) {
-      if (!slashMenu) return false;
+      if (!slashMenuRef.current) return false;
 
-      if (!filteredSlashItems.length) {
+      const currentItems = slashItemsRef.current;
+
+      if (!currentItems.length) {
         if (event.key === "Escape") {
           event.preventDefault();
-          closeSlashMenu();
+          closeSlashMenuRef.current();
           return true;
         }
 
@@ -358,27 +580,27 @@ export default function RichContentEditor({
 
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setSlashIndex((current) => (current + 1) % filteredSlashItems.length);
+        setSlashIndex((current) => (current + 1) % currentItems.length);
         return true;
       }
 
       if (event.key === "ArrowUp") {
         event.preventDefault();
         setSlashIndex((current) =>
-          current === 0 ? filteredSlashItems.length - 1 : current - 1,
+          current === 0 ? currentItems.length - 1 : current - 1,
         );
         return true;
       }
 
       if (event.key === "Enter") {
         event.preventDefault();
-        runSlashItem(filteredSlashItems[slashIndex]);
+        runSlashItemRef.current(currentItems[slashIndexRef.current]);
         return true;
       }
 
       if (event.key === "Escape") {
         event.preventDefault();
-        closeSlashMenu();
+        closeSlashMenuRef.current();
         return true;
       }
 
@@ -408,12 +630,7 @@ export default function RichContentEditor({
       editor.off("selectionUpdate", handleUpdate);
     };
   }, [
-    closeSlashMenu,
     editor,
-    filteredSlashItems,
-    runSlashItem,
-    slashIndex,
-    slashMenu,
     updateSlashMenu,
   ]);
 
@@ -470,7 +687,21 @@ export default function RichContentEditor({
         {mode === "visual" ? (
           <div className="relative bg-white">
             {editor ? (
-              <BubbleMenu editor={editor} className="notion-bubble-menu">
+              <BubbleMenu
+                editor={editor}
+                className="notion-bubble-menu"
+                shouldShow={({ editor: currentEditor, state }) => {
+                  if (
+                    currentEditor.isActive("table") ||
+                    currentEditor.isActive("callout") ||
+                    currentEditor.isActive("ctaBlock")
+                  ) {
+                    return false;
+                  }
+
+                  return !state.selection.empty;
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => editor.chain().focus().toggleBold().run()}
@@ -506,11 +737,152 @@ export default function RichContentEditor({
               </BubbleMenu>
             ) : null}
 
+            {editor ? (
+              <BubbleMenu
+                editor={editor}
+                className="notion-bubble-menu notion-callout-menu"
+                shouldShow={({ editor: currentEditor }) =>
+                  currentEditor.isActive("callout")
+                }
+              >
+                {Object.entries(CALLOUT_PRESETS).map(([tone, preset]) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    data-active={editor.isActive("callout", { tone }) ? "true" : "false"}
+                    onClick={() => setCalloutTone(tone)}
+                  >
+                    <span className="notion-variant-button-icon">{preset.icon}</span>
+                    <span>{preset.label}</span>
+                  </button>
+                ))}
+              </BubbleMenu>
+            ) : null}
+
+            {editor ? (
+              <BubbleMenu
+                editor={editor}
+                className="notion-bubble-menu notion-cta-menu"
+                shouldShow={({ editor: currentEditor }) =>
+                  currentEditor.isActive("ctaBlock")
+                }
+              >
+                {Object.entries(CTA_PRESETS).map(([variant, preset]) => (
+                  <button
+                    key={variant}
+                    type="button"
+                    data-active={editor.isActive("ctaBlock", { variant }) ? "true" : "false"}
+                    onClick={() => setCtaVariant(variant)}
+                  >
+                    <span className="notion-variant-button-icon">{preset.icon}</span>
+                    <span>{preset.label}</span>
+                  </button>
+                ))}
+              </BubbleMenu>
+            ) : null}
+
+            {editor ? (
+              <BubbleMenu
+                editor={editor}
+                className="notion-bubble-menu notion-table-menu"
+                shouldShow={({ editor: currentEditor }) =>
+                  currentEditor.isActive("table")
+                }
+              >
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("addRowBefore")}
+                  onClick={() => runTableCommand("addRowBefore")}
+                >
+                  Baris atas
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("addRowAfter")}
+                  onClick={() => runTableCommand("addRowAfter")}
+                >
+                  Baris bawah
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("addColumnBefore")}
+                  onClick={() => runTableCommand("addColumnBefore")}
+                >
+                  Kolom kiri
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("addColumnAfter")}
+                  onClick={() => runTableCommand("addColumnAfter")}
+                >
+                  Kolom kanan
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("toggleHeaderRow")}
+                  onClick={() => runTableCommand("toggleHeaderRow")}
+                >
+                  Header row
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("toggleHeaderColumn")}
+                  onClick={() => runTableCommand("toggleHeaderColumn")}
+                >
+                  Header kolom
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("toggleHeaderCell")}
+                  onClick={() => runTableCommand("toggleHeaderCell")}
+                >
+                  Header sel
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("deleteRow")}
+                  onClick={() => runTableCommand("deleteRow")}
+                >
+                  Hapus baris
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("deleteColumn")}
+                  onClick={() => runTableCommand("deleteColumn")}
+                >
+                  Hapus kolom
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("mergeCells")}
+                  onClick={() => runTableCommand("mergeCells")}
+                >
+                  Merge
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("splitCell")}
+                  onClick={() => runTableCommand("splitCell")}
+                >
+                  Split
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRunTableCommand("deleteTable")}
+                  onClick={() => runTableCommand("deleteTable")}
+                >
+                  Hapus tabel
+                </button>
+              </BubbleMenu>
+            ) : null}
+
             <NodeDragHandle editor={editor} commandSections={commandSections} />
             <SlashCommandMenu
               anchor={slashMenu?.anchor}
               items={filteredSlashItems}
               activeIndex={slashIndex}
+              onSelect={runSlashItem}
+              onHover={setSlashIndex}
             />
             <EditorContent editor={editor} />
           </div>

@@ -1,12 +1,16 @@
 import AdminPostsManager from "@/components/AdminPostsManager";
-import { getPosts } from "@/lib/api";
+import { getCategories, getPostsPage, getTags } from "@/lib/api";
 
 export const metadata = {
   title: "Artikel Admin | BENGKEL HP",
 };
 
 export default async function AdminPostsPage() {
-  const posts = await getPosts();
+  const [postsPage, categories, tags] = await Promise.all([
+    getPostsPage({ page: 1, per_page: 12 }),
+    getCategories(),
+    getTags(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -21,7 +25,12 @@ export default async function AdminPostsPage() {
         </p>
       </section>
 
-      <AdminPostsManager initialPosts={posts} />
+      <AdminPostsManager
+        initialPosts={postsPage.items}
+        initialPagination={postsPage.pagination}
+        initialCategories={categories}
+        initialTags={tags}
+      />
     </div>
   );
 }

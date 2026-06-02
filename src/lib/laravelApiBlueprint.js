@@ -19,7 +19,7 @@ export const legacyApiMappings = [
   },
   {
     legacy: "Maps / Cabang",
-    target: "Lokasi & local SEO",
+    target: "Cabang, peta, dan local SEO",
     endpoint: "/api/branches",
     preserve: "alamat, WA, map_url",
   },
@@ -27,7 +27,7 @@ export const legacyApiMappings = [
     legacy: "Settings",
     target: "Homepage & identitas bisnis",
     endpoint: "/api/settings/public",
-    preserve: "hero, kontak, testimonial, OG image",
+    preserve: "hero, varian homepage, kontak, testimonial, OG image",
   },
 ];
 
@@ -97,6 +97,8 @@ export const laravelEndpointContracts = [
     path: "/api/settings/public",
     purpose: "Homepage, kontak, hero, testimoni, cabang",
     fields: [
+      "home_variant",
+      "home_variant_content",
       "hero_badge",
       "hero_title",
       "hero_description",
@@ -110,7 +112,7 @@ export const laravelEndpointContracts = [
   {
     method: "GET",
     path: "/api/branches",
-    purpose: "Local SEO dan peta cabang",
+    purpose: "Daftar cabang, peta, dan kebutuhan local SEO",
     fields: ["name", "address", "phone", "map_url", "opening_hours"],
   },
   {
@@ -163,6 +165,15 @@ export const exampleApiPayloads = {
     featured_image: "/storage/posts/lcd-iphone.jpg",
   },
   settings: {
+    home_variant: "home-1",
+    home_variant_content: {
+      "home-1": {
+        hero_badge: "Servis smartphone cepat di Banda Aceh",
+        hero_title: "Bengkel HP untuk layar, baterai, charger, dan software.",
+        hero_description:
+          "Konten ini diambil dari sistem lama yang dimigrasikan.",
+      },
+    },
     hero_badge: "Servis smartphone cepat di Banda Aceh",
     hero_title: "Bengkel HP untuk layar, baterai, charger, dan software.",
     hero_description: "Konten ini diambil dari sistem lama yang dimigrasikan.",

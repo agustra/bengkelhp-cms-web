@@ -19,6 +19,17 @@ if (apiHost) {
   });
 }
 
+remotePatterns.push(
+  {
+    protocol: "http",
+    hostname: "bengkelhp.test",
+  },
+  {
+    protocol: "https",
+    hostname: "bengkelhp.test",
+  },
+);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ["bengkelhp-web.test"],

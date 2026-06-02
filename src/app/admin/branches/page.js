@@ -15,7 +15,7 @@ export default async function AdminBranchesPage() {
           Modul cabang & peta
         </p>
         <h1 className="mt-2 text-3xl font-black text-dark">
-          Lokasi operasional
+          Cabang operasional
         </h1>
         <p className="mt-3 max-w-3xl text-gray-600">
           Data cabang dan tautan peta sekarang dikelola dari panel admin lalu
