@@ -28,10 +28,24 @@ const EDITOR_COMMAND_DEFINITIONS = [
     icon: "quote",
   },
   {
-    actionKey: "callout",
+    actionKey: "calloutNote",
     section: "Style",
-    label: "Callout",
+    label: "Callout note",
     hint: "Catatan atau perhatian penting",
+    icon: "callout",
+  },
+  {
+    actionKey: "calloutWarning",
+    section: "Style",
+    label: "Callout warning",
+    hint: "Peringatan atau risiko penting",
+    icon: "callout",
+  },
+  {
+    actionKey: "calloutSuccess",
+    section: "Style",
+    label: "Callout success",
+    hint: "Hasil baik atau sorotan positif",
     icon: "callout",
   },
   {

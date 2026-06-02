@@ -8,6 +8,8 @@ const EMPTY_FORM = {
   address: "",
   phone: "",
   map_url: "",
+  latitude: "",
+  longitude: "",
   opening_hours: "",
   sort_order: 0,
   is_active: true,
@@ -59,6 +61,8 @@ function toForm(branch = {}) {
     address: safeText(branch.address),
     phone: safeText(branch.phone),
     map_url: safeText(branch.map_url || branch.maps),
+    latitude: branch.latitude ?? "",
+    longitude: branch.longitude ?? "",
     opening_hours: safeText(branch.opening_hours),
   };
 }
@@ -134,6 +138,8 @@ export default function AdminBranchesManager({
             address: form.address,
             phone: form.phone,
             map_url: form.map_url,
+            latitude: form.latitude !== "" ? Number(form.latitude) : null,
+            longitude: form.longitude !== "" ? Number(form.longitude) : null,
             opening_hours: form.opening_hours,
             sort_order: Number(form.sort_order || 0),
             is_active: Boolean(form.is_active),
@@ -294,6 +300,34 @@ export default function AdminBranchesManager({
                 onChange={(event) => updateField("map_url", event.target.value)}
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-primary"
               />
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-bold text-gray-600">
+                  Latitude
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={form.latitude}
+                  onChange={(event) => updateField("latitude", event.target.value)}
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-primary"
+                  placeholder="contoh: 5.537263"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-bold text-gray-600">
+                  Longitude
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={form.longitude}
+                  onChange={(event) => updateField("longitude", event.target.value)}
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-primary"
+                  placeholder="contoh: 95.315368"
+                />
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-sm font-bold text-gray-600">

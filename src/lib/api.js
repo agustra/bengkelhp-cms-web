@@ -1,3 +1,10 @@
+import {
+  normalizeHomeVariant,
+  normalizeHomeVariantContent,
+} from "@/lib/homeVariants";
+
+const LOCAL_API_FALLBACKS = ["http://127.0.0.1:8000", "http://localhost:8000"];
+
 const DEFAULT_API_ORIGIN = (
   process.env.API_ORIGIN ||
   process.env.NEXT_PUBLIC_API_ORIGIN ||
@@ -11,181 +18,24 @@ const DEFAULT_SITE_URL = (
 ).replace(/\/$/, "");
 
 const DEFAULT_SITE_SETTINGS = {
-  hero_badge: "Servis smartphone cepat di Banda Aceh",
-  hero_title: "Bengkel HP untuk masalah layar, baterai, charger, dan software.",
-  hero_description:
-    "Didukung sistem internal yang fleksibel agar informasi layanan, kontak, dan lokasi selalu mudah diperbarui.",
-  whatsapp_phone: "082260264310",
+  site_name: "",
+  home_variant: "home-1",
+  home_variant_content: {},
+  content_blocks: {},
+  hero_badge: "",
+  hero_title: "",
+  hero_description: "",
+  whatsapp_phone: "",
   contact_email: "",
-  main_address: "Jl. Hasan Saleh, Neusu Aceh, Banda Aceh",
-  opening_hours: "Setiap hari, 09:00 - 24:00",
-  reasons: [
-    "Konsultasi kerusakan sebelum datang",
-    "Tanya estimasi penanganan awal",
-    "Cari cabang Bengkel HP terdekat",
-    "Konfirmasi jam operasional",
-  ],
-  branches: [
-    {
-      name: "Neusu Aceh",
-      address: "Jl. Hasan Saleh, Di samping Tiang Lampu Merah, Baiturrahman",
-      phone: "082260264310",
-      maps: "https://maps.app.goo.gl/QsGqgTJ4UuGcJmxV8",
-    },
-    {
-      name: "Lampaseh Kota",
-      address: "Jl. Rama Setia, Lampaseh Kota, Kuta Raja",
-      phone: "082226994432",
-      maps: "https://maps.app.goo.gl/KXbDt3Hwu1Qub55NA",
-    },
-    {
-      name: "Lam Bheu",
-      address: "Jl. Mata Ie Ketapang Dua Nomor 72, Darul Imarah",
-      phone: "082350228829",
-      maps: "https://www.google.com/maps/search/?api=1&query=Jl.+Mata+Ie+Ketapang+Dua+Darul+Imarah",
-    },
-  ],
-  testimonials: [
-    {
-      name: "Rahmat",
-      text: "LCD iPhone saya sempat blank total. Setelah dicek di Bengkel HP, penjelasannya jelas dan pengerjaannya rapi.",
-    },
-    {
-      name: "Nanda",
-      text: "Saya suka karena bisa konsultasi dulu via WhatsApp, jadi lebih yakin sebelum datang ke cabang.",
-    },
-    {
-      name: "Fauzan",
-      text: "Masalah charger yang sempat putus-putus akhirnya normal lagi. Pelayanannya cepat dan ramah.",
-    },
-  ],
+  main_address: "",
+  opening_hours: "",
+  reasons: [],
+  branches: [],
+  testimonials: [],
 };
 
-const FALLBACK_SERVICES = [
-  {
-    id: 1,
-    slug: "ganti-lcd",
-    title: "Ganti LCD",
-    description:
-      "Penanganan layar retak, blank, bergaris, atau touch error dengan pengecekan awal yang jelas.",
-    meta_description:
-      "Layanan ganti LCD smartphone di Bengkel HP Banda Aceh dengan teknisi berpengalaman.",
-    icon: "📱",
-    content:
-      "<p>Kami menangani masalah layar retak, blank, ghost touch, dan tampilan bergaris dengan proses pemeriksaan awal agar tindakan yang dipilih benar-benar sesuai kondisi perangkat.</p><p>Teknisi akan menjelaskan opsi sparepart, estimasi pengerjaan, dan tips perawatan setelah penggantian LCD selesai.</p>",
-    featured_image: "",
-  },
-  {
-    id: 2,
-    slug: "ganti-baterai",
-    title: "Ganti Baterai",
-    description:
-      "Untuk baterai boros, kembung, cepat panas, atau ponsel tiba-tiba mati sendiri.",
-    meta_description:
-      "Servis ganti baterai HP untuk masalah boros dan drop mendadak di Bengkel HP.",
-    icon: "🔋",
-    content:
-      "<p>Jika baterai cepat habis, ponsel panas berlebihan, atau persen naik turun tidak normal, kami siap membantu dengan pengecekan kelistrikan dan kesehatan baterai.</p><p>Penggantian dilakukan dengan proses yang rapi agar perangkat tetap aman dan nyaman digunakan kembali.</p>",
-    featured_image: "",
-  },
-  {
-    id: 3,
-    slug: "perbaikan-charger",
-    title: "Perbaikan Charger",
-    description:
-      "Mengatasi port longgar, pengisian putus-nyambung, atau tidak mengisi sama sekali.",
-    meta_description:
-      "Perbaikan port charger dan masalah pengisian daya smartphone di Banda Aceh.",
-    icon: "🔌",
-    content:
-      "<p>Masalah pengisian daya sering berasal dari port charger, kabel fleksibel, atau komponen pendukung lain. Kami cek sumber masalahnya terlebih dahulu sebelum tindakan dilakukan.</p><p>Tujuannya agar perbaikan lebih tepat, hemat, dan tidak menimbulkan gangguan baru.</p>",
-    featured_image: "",
-  },
-  {
-    id: 4,
-    slug: "servis-software",
-    title: "Servis Software",
-    description:
-      "Mengatasi bootloop, lupa sandi, aplikasi crash, atau sistem yang terasa berat.",
-    meta_description:
-      "Layanan perbaikan software dan sistem smartphone di Bengkel HP.",
-    icon: "💾",
-    content:
-      "<p>Kami menangani berbagai kendala software seperti bootloop, sistem error, lupa pola, dan performa yang menurun.</p><p>Pengerjaan dilakukan dengan prioritas keamanan data dan penjelasan langkah yang mudah dipahami pelanggan.</p>",
-    featured_image: "",
-  },
-  {
-    id: 5,
-    slug: "perbaikan-kamera-audio",
-    title: "Perbaikan Kamera & Audio",
-    description:
-      "Solusi untuk kamera blur, speaker pecah, mic lemah, atau suara hilang.",
-    meta_description:
-      "Servis kamera, speaker, dan mikrofon smartphone dengan proses diagnosis yang jelas.",
-    icon: "🎤",
-    content:
-      "<p>Gangguan pada kamera dan audio bisa muncul dari modul, konektor, atau jalur tertentu. Teknisi kami akan membantu mengecek penyebabnya secara bertahap.</p><p>Setelah itu kami informasikan opsi penanganan yang paling relevan untuk perangkat Anda.</p>",
-    featured_image: "",
-  },
-  {
-    id: 6,
-    slug: "cek-konsultasi-awal",
-    title: "Cek & Konsultasi Awal",
-    description:
-      "Belum tahu sumber kerusakan? Datang atau chat lebih dulu untuk pemeriksaan awal.",
-    meta_description:
-      "Konsultasi awal kerusakan HP dan pemeriksaan gejala di Bengkel HP.",
-    icon: "🩺",
-    content:
-      "<p>Tidak semua masalah harus langsung diganti komponennya. Karena itu kami menyediakan pengecekan awal untuk membantu pelanggan memahami gejala dan kemungkinan tindakan.</p><p>Ini memudahkan Anda mengambil keputusan dengan lebih tenang dan terarah.</p>",
-    featured_image: "",
-  },
-];
-
-const FALLBACK_POSTS = [
-  {
-    id: 1,
-    slug: "tanda-lcd-harus-diganti",
-    title: "Tanda LCD HP Mulai Bermasalah dan Perlu Dicek",
-    excerpt:
-      "Kenali gejala layar bergaris, blank, atau touch error sebelum kerusakan makin parah.",
-    meta_description:
-      "Panduan mengenali tanda LCD HP mulai rusak dan kapan sebaiknya segera diperiksa.",
-    publish_date: "2026-01-10",
-    featured_image: "",
-    content:
-      "<p>Layar yang mulai bergaris, sentuhan tidak responsif, atau muncul bayangan biasanya menjadi tanda ada masalah pada LCD atau jalur tampilannya.</p><p>Jika dibiarkan terlalu lama, kerusakan dapat melebar dan membuat penggunaan ponsel semakin tidak nyaman. Pemeriksaan awal akan membantu menentukan apakah cukup diperbaiki atau memang perlu penggantian komponen.</p>",
-  },
-  {
-    id: 2,
-    slug: "baterai-boros-penyebab",
-    title: "Kenapa Baterai HP Cepat Habis Meski Baru Dicas?",
-    excerpt:
-      "Masalah baterai tidak selalu berasal dari sel baterai, bisa juga dari aplikasi dan sistem.",
-    meta_description:
-      "Penyebab umum baterai HP cepat habis dan kapan waktunya perlu servis.",
-    publish_date: "2026-01-08",
-    featured_image: "",
-    content:
-      "<p>Baterai boros bisa dipicu oleh kesehatan baterai yang menurun, aplikasi berjalan berlebihan, atau gangguan pada sistem pengisian daya.</p><p>Pengecekan yang tepat akan membantu membedakan mana masalah software dan mana yang memang membutuhkan penggantian baterai.</p>",
-  },
-  {
-    id: 3,
-    slug: "charger-putus-nyambung",
-    title: "Charger Putus Nyambung? Ini Beberapa Penyebab Umumnya",
-    excerpt:
-      "Port charger, kabel, adaptor, atau komponen pendukung lain bisa menjadi sumber kendala pengisian.",
-    meta_description:
-      "Penyebab charger HP putus nyambung dan langkah awal yang sebaiknya dilakukan.",
-    publish_date: "2026-01-05",
-    featured_image: "",
-    content:
-      "<p>Pengisian daya yang tidak stabil sering berkaitan dengan port charger yang kotor, aus, atau longgar. Namun dalam beberapa kasus, penyebabnya bisa berasal dari fleksibel atau jalur daya.</p><p>Karena itu pemeriksaan awal sangat penting agar tindakan yang diambil sesuai dan tidak menambah biaya yang tidak perlu.</p>",
-  },
-];
-
 export function getApiOrigin() {
-  return DEFAULT_API_ORIGIN;
+  return getApiOrigins()[0] || "";
 }
 
 export function getSiteUrl() {
@@ -201,17 +51,101 @@ export function buildAbsoluteUrl(path = "") {
 }
 
 export function apiUrl(path = "") {
-  if (!path) return DEFAULT_API_ORIGIN;
+  if (!path) return getApiOrigin();
   if (/^https?:\/\//i.test(path)) return path;
-  if (!DEFAULT_API_ORIGIN) return "";
+  const apiOrigin = getApiOrigin();
+  if (!apiOrigin) return "";
 
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${DEFAULT_API_ORIGIN}${normalizedPath}`;
+  return `${apiOrigin}${normalizedPath}`;
 }
 
 export function normalizeAssetUrl(url = "") {
   if (!url) return "";
-  return String(url).trim();
+  const trimmed = String(url).trim();
+
+  const encodePathSegment = (segment = "") => {
+    if (!segment) return "";
+
+    const encodeRfc3986 = (value) =>
+      encodeURIComponent(value).replace(
+        /[!'()*]/g,
+        (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+      );
+
+    try {
+      return encodeRfc3986(decodeURIComponent(segment));
+    } catch {
+      return encodeRfc3986(segment);
+    }
+  };
+
+  try {
+    const parsed = new URL(trimmed);
+    parsed.pathname = parsed.pathname
+      .split("/")
+      .map((segment) => encodePathSegment(segment))
+      .join("/");
+    return parsed.toString();
+  } catch {
+    const [pathAndQuery, hash = ""] = trimmed.split("#");
+    const [path = "", query = ""] = pathAndQuery.split("?");
+    const encodedPath = path
+      .split("/")
+      .map((segment) => encodePathSegment(segment))
+      .join("/");
+
+    const queryPart = query ? `?${query}` : "";
+    const hashPart = hash ? `#${hash}` : "";
+
+    return `${encodedPath}${queryPart}${hashPart}`;
+  }
+}
+
+export function normalizeContentUrl(url = "") {
+  if (!url) return "";
+
+  const trimmed = String(url).trim();
+  if (!trimmed) return "";
+
+  if (/^(mailto:|tel:|data:|#)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    return normalizeAssetUrl(trimmed);
+  }
+
+  if (
+    /^(www\.|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com|google\.com\/maps)/i.test(
+      trimmed,
+    )
+  ) {
+    return normalizeAssetUrl(`https://${trimmed}`);
+  }
+
+  const normalized = normalizeAssetUrl(trimmed).replace(/^\/+/, "");
+  return normalized ? `/${normalized}` : "";
+}
+
+export function normalizeMapsUrl(url = "", fallbackAddress = "") {
+  const normalized = normalizeContentUrl(url);
+  if (normalized) return normalized;
+
+  const query = String(fallbackAddress || "").trim();
+  if (!query) return "";
+
+  return `https://www.google.com/maps?q=${encodeURIComponent(query)}`;
+}
+
+export function normalizeRichHtml(html = "") {
+  return String(html || "").replace(
+    /\s(src|href|poster)\s*=\s*(["'])(.*?)\2/gi,
+    (match, attr, quote, value) => {
+      const normalized = normalizeContentUrl(value);
+      return ` ${attr}=${quote}${normalized || value}${quote}`;
+    },
+  );
 }
 
 export function stripHtml(html = "") {
@@ -235,7 +169,9 @@ export function buildWhatsAppHref(
     ? digits.startsWith("0")
       ? `62${digits.slice(1)}`
       : digits
-    : "6282260264310";
+    : "";
+
+  if (!normalized) return "#";
 
   const suffix = message ? `?text=${encodeURIComponent(message)}` : "";
   return `https://wa.me/${normalized}${suffix}`;
@@ -297,18 +233,31 @@ function getFeaturedMediaUrl(item = {}) {
   );
 }
 
+function normalizeTaxonomy(item = {}) {
+  const name = stripHtml(firstNonEmpty(item.name, item.title, item.label));
+
+  return {
+    id: item.id || item.slug || name,
+    slug: firstNonEmpty(item.slug, item.alias) || slugify(name),
+    name: name || "Tanpa Nama",
+    posts_count: Number(item.posts_count || item.count || 0),
+  };
+}
+
 function normalizePost(post = {}) {
   const title =
     stripHtml(
       firstNonEmpty(getRendered(post.title), post.name, post.meta_title),
     ) || "Tanpa Judul";
   const content =
-    firstNonEmpty(
-      getRendered(post.content),
-      post.body,
-      post.description,
-      post.html_content,
-    ) || "<p>Konten akan segera diperbarui.</p>";
+    normalizeRichHtml(
+      firstNonEmpty(
+        getRendered(post.content),
+        post.body,
+        post.description,
+        post.html_content,
+      ) || "<p>Konten akan segera diperbarui.</p>",
+    );
   const excerpt =
     stripHtml(
       firstNonEmpty(
@@ -348,6 +297,10 @@ function normalizePost(post = {}) {
     publish_date: String(
       firstNonEmpty(post.publish_date, post.published_at, post.created_at, ""),
     ).split("T")[0],
+    categories: Array.isArray(post.categories)
+      ? post.categories.map(normalizeTaxonomy)
+      : [],
+    tags: Array.isArray(post.tags) ? post.tags.map(normalizeTaxonomy) : [],
   };
 }
 
@@ -361,12 +314,14 @@ function normalizeService(service = {}) {
       ),
     ) || "Layanan";
   const content =
-    firstNonEmpty(
-      getRendered(service.content),
-      service.body,
-      service.description,
-      service.html_content,
-    ) || "<p>Detail layanan akan segera diperbarui.</p>";
+    normalizeRichHtml(
+      firstNonEmpty(
+        getRendered(service.content),
+        service.body,
+        service.description,
+        service.html_content,
+      ) || "<p>Detail layanan akan segera diperbarui.</p>",
+    );
   const description =
     stripHtml(
       firstNonEmpty(
@@ -431,13 +386,26 @@ export function normalizeSiteSettings(settings = {}) {
     : Array.isArray(contact.reasons)
       ? contact.reasons
       : [];
+  const homeVariantContent = normalizeHomeVariantContent(
+    root.home_variant_content || root.homeVariantContent || {},
+    {
+      hero_badge: firstNonEmpty(root.hero_badge, hero.badge),
+      hero_title: firstNonEmpty(root.hero_title, hero.title),
+      hero_description: firstNonEmpty(root.hero_description, hero.description),
+    },
+  );
 
   const branches = rawBranches
     .map((branch) => ({
       name: stripHtml(branch?.name || ""),
       address: stripHtml(branch?.address || ""),
       phone: stripHtml(branch?.phone || ""),
-      maps: normalizeAssetUrl(branch?.maps || branch?.map_url || ""),
+      maps: normalizeMapsUrl(
+        branch?.maps || branch?.map_url || "",
+        branch?.address || "",
+      ),
+      latitude: branch?.latitude ?? null,
+      longitude: branch?.longitude ?? null,
     }))
     .filter((branch) => branch.name);
 
@@ -445,6 +413,17 @@ export function normalizeSiteSettings(settings = {}) {
     .map((item) => ({
       name: stripHtml(item?.name || ""),
       text: stripHtml(item?.text || item?.quote || ""),
+      image: normalizeAssetUrl(
+        firstNonEmpty(
+          item?.image,
+          item?.avatar,
+          item?.photo,
+          item?.profile_image,
+          item?.profileImage,
+          item?.image_url,
+          item?.img,
+        ) || "",
+      ),
     }))
     .filter((item) => item.name && item.text);
 
@@ -452,7 +431,16 @@ export function normalizeSiteSettings(settings = {}) {
 
   return {
     site_name:
-      stripHtml(firstNonEmpty(root.site_name, root.name)) || "BENGKEL HP",
+      stripHtml(firstNonEmpty(root.site_name, root.name)) ||
+      DEFAULT_SITE_SETTINGS.site_name,
+    home_variant: normalizeHomeVariant(
+      firstNonEmpty(root.home_variant, root.home_layout, root.home_template),
+    ),
+    home_variant_content: homeVariantContent,
+    content_blocks:
+      root.content_blocks && typeof root.content_blocks === "object"
+        ? root.content_blocks
+        : DEFAULT_SITE_SETTINGS.content_blocks,
     hero_badge:
       stripHtml(firstNonEmpty(root.hero_badge, hero.badge)) ||
       DEFAULT_SITE_SETTINGS.hero_badge,
@@ -518,6 +506,87 @@ function uniqueEndpoints(values = []) {
   );
 }
 
+function getApiOrigins() {
+  return uniqueEndpoints([
+    DEFAULT_API_ORIGIN,
+    ...(process.env.NODE_ENV === "development" ? LOCAL_API_FALLBACKS : []),
+  ]);
+}
+
+function buildApiCandidates(path = "") {
+  if (!path) return getApiOrigins();
+  if (/^https?:\/\//i.test(path)) return [path];
+
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return getApiOrigins().map((origin) => `${origin}${normalizedPath}`);
+}
+
+function appendQueryParams(path = "", params = {}) {
+  const searchParams = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value == null) return;
+
+    if (Array.isArray(value)) {
+      value
+        .map((item) => String(item).trim())
+        .filter(Boolean)
+        .forEach((item) => searchParams.append(key, item));
+      return;
+    }
+
+    const normalized = String(value).trim();
+    if (!normalized) return;
+
+    searchParams.set(key, normalized);
+  });
+
+  const query = searchParams.toString();
+  if (!query) return path;
+
+  return `${path}${path.includes("?") ? "&" : "?"}${query}`;
+}
+
+function normalizePostsPagination(payload, fallbackItems = [], filters = {}) {
+  const root = extractObject(payload) || {};
+  const fallbackPage = Number(filters.page || 1) || 1;
+  const fallbackPerPage = Number(filters.per_page || fallbackItems.length || 0);
+  const total = Number(root.total || fallbackItems.length || 0);
+  const perPage = Number(root.per_page || fallbackPerPage || total || 1);
+  const lastPage = Number(
+    root.last_page ||
+      (perPage > 0 ? Math.max(1, Math.ceil(total / perPage)) : 1),
+  );
+  const currentPage = Number(root.current_page || fallbackPage || 1);
+  const from = Number(
+    root.from || (total > 0 ? (currentPage - 1) * perPage + 1 : 0),
+  );
+  const to = Number(
+    root.to ||
+      (total > 0 ? Math.min(total, from + fallbackItems.length - 1) : 0),
+  );
+
+  return {
+    currentPage,
+    lastPage,
+    perPage,
+    total,
+    from,
+    to,
+  };
+}
+
+async function safeFetchJsonWithFallback(path, options = {}) {
+  const candidates = buildApiCandidates(path);
+
+  for (const candidate of candidates) {
+    const data = await safeFetchJson(candidate, options);
+    if (data) return data;
+  }
+
+  return null;
+}
+
 export async function getSiteSettings() {
   const endpoints = uniqueEndpoints([
     process.env.SITE_SETTINGS_ENDPOINT,
@@ -530,7 +599,9 @@ export async function getSiteSettings() {
   let settingsPayload = null;
 
   for (const endpoint of endpoints) {
-    const data = await safeFetchJson(apiUrl(endpoint), { cache: "no-store" });
+    const data = await safeFetchJsonWithFallback(endpoint, {
+      cache: "no-store",
+    });
 
     if (data) {
       settingsPayload = data;
@@ -538,13 +609,17 @@ export async function getSiteSettings() {
     }
   }
 
-  const branchPayload = await safeFetchJson(apiUrl("/api/branches"), {
-    cache: "no-store",
-  });
-  const branchCollection = extractCollection(branchPayload);
+  const root = extractObject(settingsPayload) || {};
+  let branchCollection = extractCollection(root.branches);
+
+  if (branchCollection.length === 0) {
+    const branchPayload = await safeFetchJsonWithFallback("/api/branches", {
+      cache: "no-store",
+    });
+    branchCollection = extractCollection(branchPayload);
+  }
 
   if (settingsPayload || branchCollection.length > 0) {
-    const root = extractObject(settingsPayload) || {};
     return normalizeSiteSettings({
       ...root,
       branches:
@@ -552,10 +627,16 @@ export async function getSiteSettings() {
     });
   }
 
-  return normalizeSiteSettings(DEFAULT_SITE_SETTINGS);
+  return normalizeSiteSettings({});
 }
 
-export async function getPosts() {
+export async function getPosts(filters = {}) {
+  const page = await getPostsPage(filters);
+
+  return page.items;
+}
+
+export async function getPostsPage(filters = {}) {
   const endpoints = uniqueEndpoints([
     process.env.POSTS_ENDPOINT,
     process.env.NEXT_PUBLIC_POSTS_ENDPOINT,
@@ -565,15 +646,26 @@ export async function getPosts() {
   ]);
 
   for (const endpoint of endpoints) {
-    const data = await safeFetchJson(apiUrl(endpoint), { cache: "no-store" });
-    const items = extractCollection(data);
+    const data = await safeFetchJsonWithFallback(
+      appendQueryParams(endpoint, filters),
+      {
+        cache: "no-store",
+      },
+    );
+    if (data) {
+      const items = extractCollection(data);
 
-    if (items.length > 0) {
-      return items.map(normalizePost);
+      return {
+        items: items.map(normalizePost),
+        pagination: normalizePostsPagination(data, items, filters),
+      };
     }
   }
 
-  return FALLBACK_POSTS.map(normalizePost);
+  return {
+    items: [],
+    pagination: normalizePostsPagination(null, [], filters),
+  };
 }
 
 export async function getPostBySlug(slug) {
@@ -586,22 +678,21 @@ export async function getPostBySlug(slug) {
   ]);
 
   for (const endpoint of endpoints) {
-    const base = apiUrl(endpoint);
-    const variants = uniqueEndpoints([
-      `${base}/${encodeURIComponent(slug)}`,
-      `${base}${base.includes("?") ? "&" : "?"}slug=${encodeURIComponent(slug)}`,
-    ]);
+    for (const base of buildApiCandidates(endpoint)) {
+      const variants = uniqueEndpoints([
+        `${base}/${encodeURIComponent(slug)}`,
+        `${base}${base.includes("?") ? "&" : "?"}slug=${encodeURIComponent(slug)}`,
+      ]);
 
-    for (const url of variants) {
-      const data = await safeFetchJson(url, { cache: "no-store" });
-      const item = extractCollection(data)[0] || extractObject(data);
-      if (item) return normalizePost(item);
+      for (const url of variants) {
+        const data = await safeFetchJson(url, { cache: "no-store" });
+        const item = extractCollection(data)[0] || extractObject(data);
+        if (item) return normalizePost(item);
+      }
     }
   }
 
-  return (
-    FALLBACK_POSTS.map(normalizePost).find((post) => post.slug === slug) || null
-  );
+  return null;
 }
 
 export async function getServices() {
@@ -613,7 +704,9 @@ export async function getServices() {
   ]);
 
   for (const endpoint of endpoints) {
-    const data = await safeFetchJson(apiUrl(endpoint), { cache: "no-store" });
+    const data = await safeFetchJsonWithFallback(endpoint, {
+      cache: "no-store",
+    });
     const items = extractCollection(data);
 
     if (items.length > 0) {
@@ -621,7 +714,7 @@ export async function getServices() {
     }
   }
 
-  return FALLBACK_SERVICES.map(normalizeService);
+  return [];
 }
 
 export async function getServiceBySlug(slug) {
@@ -633,22 +726,117 @@ export async function getServiceBySlug(slug) {
   ]);
 
   for (const endpoint of endpoints) {
-    const base = apiUrl(endpoint);
-    const variants = uniqueEndpoints([
-      `${base}/${encodeURIComponent(slug)}`,
-      `${base}${base.includes("?") ? "&" : "?"}slug=${encodeURIComponent(slug)}`,
-    ]);
+    for (const base of buildApiCandidates(endpoint)) {
+      const variants = uniqueEndpoints([
+        `${base}/${encodeURIComponent(slug)}`,
+        `${base}${base.includes("?") ? "&" : "?"}slug=${encodeURIComponent(slug)}`,
+      ]);
 
-    for (const url of variants) {
-      const data = await safeFetchJson(url, { cache: "no-store" });
-      const item = extractCollection(data)[0] || extractObject(data);
-      if (item) return normalizeService(item);
+      for (const url of variants) {
+        const data = await safeFetchJson(url, { cache: "no-store" });
+        const item = extractCollection(data)[0] || extractObject(data);
+        if (item) return normalizeService(item);
+      }
     }
   }
 
-  return (
-    FALLBACK_SERVICES.map(normalizeService).find(
-      (service) => service.slug === slug,
-    ) || null
-  );
+  return null;
+}
+
+export async function getCategories() {
+  const endpoints = uniqueEndpoints([
+    process.env.CATEGORIES_ENDPOINT,
+    process.env.NEXT_PUBLIC_CATEGORIES_ENDPOINT,
+    "/api/categories",
+  ]);
+
+  for (const endpoint of endpoints) {
+    const data = await safeFetchJsonWithFallback(endpoint, {
+      cache: "no-store",
+    });
+    const items = extractCollection(data);
+
+    if (items.length > 0) {
+      return items.map(normalizeTaxonomy);
+    }
+  }
+
+  return [];
+}
+
+export async function getCategoryBySlug(slug) {
+  const endpoints = uniqueEndpoints([
+    process.env.CATEGORIES_ENDPOINT,
+    process.env.NEXT_PUBLIC_CATEGORIES_ENDPOINT,
+    "/api/categories",
+  ]);
+
+  for (const endpoint of endpoints) {
+    for (const base of buildApiCandidates(endpoint)) {
+      const data = await safeFetchJson(`${base}/${encodeURIComponent(slug)}`, {
+        cache: "no-store",
+      });
+      const root = extractObject(data) || {};
+      const category = extractObject(root.category);
+      const posts = extractCollection(root.posts);
+
+      if (category) {
+        return {
+          category: normalizeTaxonomy(category),
+          posts: posts.map(normalizePost),
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export async function getTags() {
+  const endpoints = uniqueEndpoints([
+    process.env.TAGS_ENDPOINT,
+    process.env.NEXT_PUBLIC_TAGS_ENDPOINT,
+    "/api/tags",
+  ]);
+
+  for (const endpoint of endpoints) {
+    const data = await safeFetchJsonWithFallback(endpoint, {
+      cache: "no-store",
+    });
+    const items = extractCollection(data);
+
+    if (items.length > 0) {
+      return items.map(normalizeTaxonomy);
+    }
+  }
+
+  return [];
+}
+
+export async function getTagBySlug(slug) {
+  const endpoints = uniqueEndpoints([
+    process.env.TAGS_ENDPOINT,
+    process.env.NEXT_PUBLIC_TAGS_ENDPOINT,
+    "/api/tags",
+  ]);
+
+  for (const endpoint of endpoints) {
+    for (const base of buildApiCandidates(endpoint)) {
+      const data = await safeFetchJson(`${base}/${encodeURIComponent(slug)}`, {
+        cache: "no-store",
+      });
+      const root = extractObject(data) || {};
+      const tag = extractObject(root.tag);
+      const posts = extractCollection(root.posts);
+
+      if (tag) {
+        return {
+          tag: normalizeTaxonomy(tag),
+          posts: posts.map(normalizePost),
+        };
+      }
+    }
+  }
+
+  return null;
 }

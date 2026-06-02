@@ -2,101 +2,86 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-function buildWhatsAppLink(phone = "082260264310") {
-  const digits = String(phone || "").replace(/\D/g, "");
-  if (!digits) return "https://wa.me/6282260264310";
-
-  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
-  return `https://wa.me/${normalized}`;
-}
+import {
+  getContentLinkList,
+  getContentValue,
+} from "@/lib/siteContent";
+import styles from "./ClientFooter.module.css";
 
 export default function ClientFooter({ siteSettings }) {
   const pathname = usePathname();
-
   if (pathname && pathname.startsWith("/admin")) return null;
 
-  const whatsappPhone = siteSettings?.whatsapp_phone || "082260264310";
-  const mainAddress =
-    siteSettings?.main_address ||
-    siteSettings?.branches?.[0]?.address ||
-    "Jl. Hasan Saleh, Neusu Aceh, Banda Aceh";
-  const openingHours =
-    siteSettings?.opening_hours || "Setiap hari, 09:00 - 24:00";
+  const siteName =
+    getContentValue(siteSettings.content_blocks, "metadata.site_name") ||
+    siteSettings.site_name ||
+    "BENGKEL HP";
+
+  const navLinks = getContentLinkList(
+    siteSettings.content_blocks,
+    "header.nav_links",
+    [],
+  );
+
+  const categories = (siteSettings.content_blocks?.footer?.popular_categories ||
+    siteSettings.content_blocks?.footer?.quick_services || []);
+
+  const copyright =
+    getContentValue(siteSettings.content_blocks, "footer.copyright") ||
+    `${siteName}, All Right Reserved.`;
 
   return (
-    <footer className="border-t border-gray-800 bg-dark py-12 text-gray-300">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
-        <div>
-          <h3 className="mb-4 text-2xl font-bold text-white">
-            BENGKEL <span className="text-primary">HP</span>
-          </h3>
-          <p className="text-sm leading-6">
-            Layanan perbaikan smartphone di Banda Aceh dengan fokus pada proses
-            yang cepat, jelas, dan hemat.
-          </p>
-        </div>
+    <footer className={styles.footer}>
+      <div className={styles.container}>
+        <div className={styles.row}>
+          <div className={styles.col}>
+            <div className={styles.footerLink}>
+              <h2>Popular Categories</h2>
+              {navLinks.slice(0, 5).map(({ href, label }) => (
+                <Link key={href} href={href}>{label}</Link>
+              ))}
+            </div>
+          </div>
 
-        <div>
-          <h4 className="mb-4 font-bold text-white">Navigasi</h4>
-          <ul className="space-y-2 text-sm">
-            <li>
-              <Link href="/" className="hover:text-primary">
-                Beranda
-              </Link>
-            </li>
-            <li>
-              <Link href="/services" className="hover:text-primary">
-                Layanan
-              </Link>
-            </li>
-            <li>
-              <Link href="/blog" className="hover:text-primary">
-                Blog
-              </Link>
-            </li>
-            <li>
-              <Link href="/contact" className="hover:text-primary">
-                Kontak
-              </Link>
-            </li>
-            <li>
-              <Link href="/login" className="hover:text-primary">
-                Portal Admin
-              </Link>
-            </li>
-          </ul>
-        </div>
+          <div className={styles.col}>
+            <div className={styles.footerLink}>
+              <h2>Useful Pages</h2>
+              {navLinks.map(({ href, label }) => (
+                <Link key={href} href={href}>{label}</Link>
+              ))}
+            </div>
+          </div>
 
-        <div>
-          <h4 className="mb-4 font-bold text-white">Layanan cepat</h4>
-          <ul className="space-y-2 text-sm">
-            <li>Ganti LCD dan baterai</li>
-            <li>Perbaikan port charger</li>
-            <li>Masalah software</li>
-            <li>Kamera, speaker, dan mic</li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="mb-4 font-bold text-white">Kontak utama</h4>
-          <p className="text-sm leading-6">{mainAddress}</p>
-          <a
-            href={buildWhatsAppLink(whatsappPhone)}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-block font-bold text-primary hover:underline"
-          >
-            WhatsApp: {whatsappPhone}
-          </a>
-          <p className="mt-2 text-sm">Jam buka: {openingHours}</p>
+          <div className={styles.col}>
+            <div className={styles.newsletter}>
+              <h2>Newsletter</h2>
+              <p>
+                Dapatkan update terbaru tentang tips perawatan HP, review
+                gadget, dan promo menarik langsung di email Anda.
+              </p>
+              <div className={styles.form}>
+                <input className={styles.formControl} placeholder="Email here" readOnly />
+                <button className={styles.btn} type="button">Submit</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto mt-10 max-w-7xl border-t border-gray-800 px-4 pt-8 text-center text-sm sm:px-6 lg:px-8">
-        <p>
-          &copy; {new Date().getFullYear()} BENGKEL HP. All rights reserved.
-        </p>
+      <div className={styles.containerCopyright}>
+        <div className={styles.row}>
+          <div className={styles.colHalf}>
+            <p>
+              &copy;{" "}
+              <Link href="/">{siteName}</Link>, All Right Reserved.
+            </p>
+          </div>
+          <div className={styles.colHalfRight}>
+            <p>
+              Designed By <Link href="/">{siteName}</Link>
+            </p>
+          </div>
+        </div>
       </div>
     </footer>
   );
