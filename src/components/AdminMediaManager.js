@@ -369,33 +369,56 @@ export default function AdminMediaManager() {
         </div>
       )}
 
-      {/* Detail panel */}
+      {/* Detail modal */}
       {selected && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-col gap-4 md:flex-row md:items-start">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={toProxiedUrl(selected.url)}
-              alt={selected.name}
-              className="max-h-48 w-full rounded-xl object-contain md:w-48"
-            />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-col gap-4 border-b border-gray-200 p-5 md:flex-row md:items-start">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={toProxiedUrl(selected.url)}
+                alt={selected.name}
+                className="max-h-48 w-full rounded-xl object-contain md:w-48"
+              />
               <div className="flex flex-1 flex-col gap-3">
-                <p className="break-all font-bold text-dark">{selected.name}</p>
+                <p className="break-all text-xl font-bold text-dark">{selected.name}</p>
                 <p className="text-sm text-gray-500">
                   {(selected.size / 1024).toFixed(1)} KB
                   {selected.mime_type ? ` · ${selected.mime_type}` : ""}
                   {selected.collection ? ` · ${selected.collection}` : ""}
                 </p>
 
-                <div className="space-y-2">
-                  <label className="text-xs text-gray-500">Title</label>
-                  <input defaultValue={selected?.custom?.title ?? ''} onBlur={(e) => saveMetadata(selected.id, { title: e.target.value })} className="w-full rounded border px-3 py-2 text-sm" />
-
-                  <label className="text-xs text-gray-500">Alt text</label>
-                  <input defaultValue={selected?.custom?.alt ?? ''} onBlur={(e) => saveMetadata(selected.id, { alt: e.target.value })} className="w-full rounded border px-3 py-2 text-sm" />
-
-                  <label className="text-xs text-gray-500">Caption</label>
-                  <textarea defaultValue={selected?.custom?.caption ?? ''} onBlur={(e) => saveMetadata(selected.id, { caption: e.target.value })} className="w-full rounded border px-3 py-2 text-sm" />
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-gray-500">Title</label>
+                    <input
+                      defaultValue={selected?.custom?.title ?? ''}
+                      onBlur={(e) => saveMetadata(selected.id, { title: e.target.value })}
+                      className="w-full rounded border px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500">Alt text</label>
+                    <input
+                      defaultValue={selected?.custom?.alt ?? ''}
+                      onBlur={(e) => saveMetadata(selected.id, { alt: e.target.value })}
+                      className="w-full rounded border px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500">Caption</label>
+                    <textarea
+                      defaultValue={selected?.custom?.caption ?? ''}
+                      onBlur={(e) => saveMetadata(selected.id, { caption: e.target.value })}
+                      className="w-full rounded border px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
@@ -411,7 +434,7 @@ export default function AdminMediaManager() {
                   </button>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setSelected(null)}
@@ -421,7 +444,13 @@ export default function AdminMediaManager() {
                   </button>
                   <label className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 hover:border-gray-400 cursor-pointer">
                     Ganti file
-                    <input ref={replaceInputRef} type="file" accept="image/*" hidden onChange={(e) => handleReplace(e.target.files?.[0], selected.id)} />
+                    <input
+                      ref={replaceInputRef}
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => handleReplace(e.target.files?.[0], selected.id)}
+                    />
                   </label>
                   <button
                     type="button"
@@ -432,6 +461,7 @@ export default function AdminMediaManager() {
                   </button>
                 </div>
               </div>
+            </div>
           </div>
         </div>
       )}
